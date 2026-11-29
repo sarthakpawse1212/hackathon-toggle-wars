@@ -31,6 +31,16 @@ afterEach(async () => {
 });
 
 describe('cancel-flow routes', () => {
+  it('provides a working demo account page and validates its identity', async () => {
+    const { app, flagsmith } = makeServer();
+    expect((await app.inject('/account')).statusCode).toBe(400);
+    const account = await app.inject('/account?uid=demo_account');
+    expect(account.statusCode).toBe(200);
+    expect(account.body).toContain('Account overview');
+    expect(account.body).toContain('/account/cancel?uid=demo_account');
+    expect(flagsmith.getExperimentFlag).not.toHaveBeenCalled();
+  });
+
   it('serves health and validates the uid before evaluating the flag', async () => {
     const { app, flagsmith } = makeServer();
     expect((await app.inject('/healthz')).json()).toEqual({ status: 'ok' });

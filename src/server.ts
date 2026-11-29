@@ -1,6 +1,6 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { renderCancelPage } from './cancel-page.js';
+import { renderAccountPage, renderCancelPage } from './cancel-page.js';
 import { getCancelAssignment, trackComplaint, trackRetention, type FlagsmithPort } from './flagsmith.js';
 import { isActionAllowed, offerCopy, type Arm } from './experiment.js';
 
@@ -34,6 +34,12 @@ export function buildServer({ flagsmith }: ServerDependencies): FastifyInstance 
   });
 
   app.get('/healthz', async () => ({ status: 'ok' }));
+
+  app.get<{ Querystring: { uid?: string } }>('/account', async (request, reply) => {
+    const parsedUid = uidSchema.safeParse(request.query.uid);
+    if (!parsedUid.success) return reply.code(400).send({ error: 'A valid uid query parameter is required.' });
+    return reply.type('text/html; charset=utf-8').send(renderAccountPage(parsedUid.data));
+  });
 
   app.get<{ Querystring: { uid?: string } }>('/account/cancel', async (request, reply) => {
     const parsedUid = uidSchema.safeParse(request.query.uid);
